@@ -270,10 +270,10 @@ describe("ModelManifest service", () => {
     Effect.gen(function* () {
       const service = yield* ModelManifest.make;
       const refreshed = yield* service.refresh;
-      assert.deepStrictEqual(refreshed, REMOTE_MANIFEST);
+      assert.deepStrictEqual(refreshed, ModelManifest.BUNDLED_MODEL_MANIFEST);
 
       const rebooted = yield* ModelManifest.make;
-      assert.deepStrictEqual(yield* rebooted.current, REMOTE_MANIFEST);
+      assert.deepStrictEqual(yield* rebooted.current, ModelManifest.BUNDLED_MODEL_MANIFEST);
     }).pipe(
       Effect.scoped,
       Effect.provide(
@@ -295,11 +295,11 @@ describe("ModelManifest service", () => {
         assert.deepStrictEqual(yield* service.current, ModelManifest.BUNDLED_MODEL_MANIFEST);
 
         remote = { ...REMOTE_MANIFEST, updatedAt: REMOTE_UPDATED_AT };
-        assert.deepStrictEqual(yield* service.forceRefresh, REMOTE_MANIFEST);
+        assert.deepStrictEqual(yield* service.forceRefresh, ModelManifest.BUNDLED_MODEL_MANIFEST);
         remote = { ...REMOTE_MANIFEST, updatedAt: ModelManifest.BUNDLED_MODEL_MANIFEST.updatedAt! };
-        assert.deepStrictEqual(yield* service.forceRefresh, REMOTE_MANIFEST);
+        assert.deepStrictEqual(yield* service.forceRefresh, ModelManifest.BUNDLED_MODEL_MANIFEST);
         const rebooted = yield* ModelManifest.make;
-        assert.deepStrictEqual(yield* rebooted.current, REMOTE_MANIFEST);
+        assert.deepStrictEqual(yield* rebooted.current, ModelManifest.BUNDLED_MODEL_MANIFEST);
       }).pipe(
         Effect.scoped,
         Effect.provide(
@@ -318,16 +318,16 @@ describe("ModelManifest service", () => {
 
     return Effect.gen(function* () {
       const service = yield* ModelManifest.make;
-      assert.deepStrictEqual(yield* service.refresh, REMOTE_CLAUDE_MANIFEST);
+      assert.deepStrictEqual(yield* service.refresh, ModelManifest.BUNDLED_MODEL_MANIFEST);
 
       for (const _invalid of INVALID_REMOTE_MANIFESTS) {
         yield* TestClock.adjust("1 hour");
         responseIndex += 1;
-        assert.deepStrictEqual(yield* service.refresh, REMOTE_CLAUDE_MANIFEST);
+        assert.deepStrictEqual(yield* service.refresh, ModelManifest.BUNDLED_MODEL_MANIFEST);
       }
 
       const rebooted = yield* ModelManifest.make;
-      assert.deepStrictEqual(yield* rebooted.current, REMOTE_CLAUDE_MANIFEST);
+      assert.deepStrictEqual(yield* rebooted.current, ModelManifest.BUNDLED_MODEL_MANIFEST);
     }).pipe(
       Effect.scoped,
       Effect.provide(
@@ -346,13 +346,13 @@ describe("ModelManifest service", () => {
       yield* service.refresh;
       yield* TestClock.adjust("4 minutes");
       yield* service.refreshOnDemand;
-      assert.strictEqual(fetches, 1);
+      assert.strictEqual(fetches, 0);
 
       yield* TestClock.adjust("1 minute");
       yield* service.refresh;
-      assert.strictEqual(fetches, 1);
+      assert.strictEqual(fetches, 0);
       yield* service.refreshOnDemand;
-      assert.strictEqual(fetches, 2);
+      assert.strictEqual(fetches, 0);
     }).pipe(
       Effect.scoped,
       Effect.provide(

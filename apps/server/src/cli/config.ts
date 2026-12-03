@@ -1,3 +1,4 @@
+import { blockDiagnosticsExport } from "@t3tools/shared/forkPrivacy";
 import * as NetService from "@t3tools/shared/Net";
 import { isWildcardHost, normalizeHostname } from "@t3tools/shared/hostClassification";
 import {
@@ -471,7 +472,17 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   );
   const logLevel = Option.getOrElse(cliLogLevel, () => env.logLevel);
 
-  const otel = yield* OtelEnvironment.load;
+  const loadedOtel = yield* OtelEnvironment.load;
+  // Fork: saved settings and OTEL_* variables cannot open an exporter.
+  const otel = blockDiagnosticsExport
+    ? {
+        ...loadedOtel,
+        disabled: true,
+        traces: OtelEnvironment.OtelSignal.Off(),
+        metrics: OtelEnvironment.OtelSignal.Off(),
+        logs: OtelEnvironment.OtelSignal.Off(),
+      }
+    : loadedOtel;
 
   const signalExport: SignalExport = {
     protocol: env.otlpProtocol,

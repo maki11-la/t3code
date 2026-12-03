@@ -69,6 +69,16 @@ export const make = Effect.gen(function* () {
   const homeDirectory = yield* HostProcess.HomeDirectory;
   const linuxDesktopEntryConfig = yield* LinuxDesktopEntryConfig;
   return yield* Effect.sync((): DesktopPreReadyElectronOptions["Service"] => {
+    // Chromium otherwise phones home for component updates, domain reliability, and
+    // other background services. Safe browsing and the component updater are not
+    // required to run local agents.
+    for (const switchName of [
+      "disable-background-networking",
+      "disable-component-update",
+      "disable-domain-reliability",
+    ]) {
+      Electron.app.commandLine.appendSwitch(switchName);
+    }
     const linuxPasswordStoreCommandLine =
       platform === "linux"
         ? readCommandLineSwitchValue(Electron.app.commandLine, "password-store")

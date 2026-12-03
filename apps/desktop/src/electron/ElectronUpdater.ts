@@ -7,6 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
+import { blockSelfUpdate } from "@t3tools/shared/forkPrivacy";
 import { AppImageUpdater, autoUpdater, DebUpdater } from "electron-updater";
 
 type AutoUpdater = typeof autoUpdater;
@@ -259,6 +260,7 @@ export const make = ElectronUpdater.of({
     },
   ),
   checkForUpdates: Effect.suspend(() => {
+    if (blockSelfUpdate) return Effect.void;
     const channel = autoUpdater.channel;
     return Effect.tryPromise({
       try: () => autoUpdater.checkForUpdates(),
@@ -266,6 +268,7 @@ export const make = ElectronUpdater.of({
     }).pipe(Effect.asVoid);
   }),
   downloadUpdate: Effect.suspend(() => {
+    if (blockSelfUpdate) return Effect.void;
     const channel = autoUpdater.channel;
     return Effect.tryPromise({
       try: () => autoUpdater.downloadUpdate(),
