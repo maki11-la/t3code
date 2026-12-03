@@ -10,6 +10,7 @@ import {
   type ManagedPolicyDocument,
   type ManagedUpdatesMode,
 } from "@t3tools/contracts";
+import { blockSelfUpdate } from "@t3tools/shared/forkPrivacy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -49,7 +50,15 @@ function resolveUpdatePolicy(document: ManagedPolicyDocument | undefined): Updat
 
 const { logInfo, logError } = DesktopObservability.makeComponentLogger("desktop-update-policy");
 
+const forkUpdatePolicy: UpdatePolicy = {
+  mode: "off",
+  feedUrl: undefined,
+  allowNightly: false,
+  message: "Updates are turned off in this build.",
+};
+
 const make = Effect.gen(function* () {
+  if (blockSelfUpdate) return forkUpdatePolicy;
   return yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
     Effect.map((found) => ({
       source: found?.source,

@@ -1,3 +1,4 @@
+import { blockAgentActivityPublish } from "@t3tools/shared/forkPrivacy";
 import type { AgentAwarenessThread } from "../orchestration-v2/ProjectionStore.ts";
 import {
   isListedThreadLineage,
@@ -151,7 +152,7 @@ function shouldPublishAgentAwarenessEvent(
   }
 }
 
-export const makeAgentAwarenessPublishWorker = Effect.fnUntraced(function* <R>(
+const makeAgentAwarenessPublishWorker = Effect.fnUntraced(function* <R>(
   publish: (threadId: ThreadId) => Effect.Effect<void, never, R>,
 ) {
   const queued = new Set<ThreadId>();
@@ -461,9 +462,11 @@ export const make = Effect.gen(function* () {
       : null;
   });
 
-  const readPublishAgentActivityEnabled = readSecretString(PUBLISH_AGENT_ACTIVITY_SECRET).pipe(
-    Effect.map(isAgentActivityPublishingEnabledValue),
-  );
+  const readPublishAgentActivityEnabled = blockAgentActivityPublish
+    ? Effect.succeed(false)
+    : readSecretString(PUBLISH_AGENT_ACTIVITY_SECRET).pipe(
+        Effect.map(isAgentActivityPublishingEnabledValue),
+      );
 
   const makeRelayClient = (relayConfig: {
     readonly url: string;

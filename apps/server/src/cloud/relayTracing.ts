@@ -1,4 +1,5 @@
 import type { ManagedPolicySummary } from "@t3tools/contracts";
+import { blockDiagnosticsExport } from "@t3tools/shared/forkPrivacy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   nodeProcessRuntimeAttributes,
@@ -37,10 +38,12 @@ export const relayLayer = (
       // Desktop shell discovery updates this record in place, so it is reread per span.
       const environment = yield* HostProcess.Environment;
       return RelayTracing.layer(
-        ManagedPolicy.deniedBy(policy, "telemetry") === undefined ? tracingConfig : null,
+        blockDiagnosticsExport || ManagedPolicy.deniedBy(policy, "telemetry") !== undefined
+          ? null
+          : tracingConfig,
         // Never the operator's own `service.instance.id`: it names their machine for their receiver.
         { ...resource, serviceInstanceId: processServiceInstanceId() },
-        { isEnabled: () => allowedFor(environment, undefined) },
+        { isEnabled: () => !blockDiagnosticsExport && allowedFor(environment, undefined) },
       );
     }),
   );

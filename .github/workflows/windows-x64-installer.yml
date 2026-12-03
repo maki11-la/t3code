@@ -1,0 +1,53 @@
+# Unsigned Windows x64 installer for this fork. Upstream release-desktop.yml
+# cross-builds on Linux and expects signing secrets and a relay config this
+# fork does not have. This job builds nsis on a Windows runner instead.
+name: Windows x64 installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - cursor/privacy-windows-installer-9d88
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Build Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
+
+      - name: Build installer
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: vp run dist:desktop:win:x64
+
+      - name: Upload installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t3code-windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

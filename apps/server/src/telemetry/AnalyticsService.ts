@@ -1,4 +1,5 @@
 // T3 ingest retains events and deduplicates retries by UUID.
+import { blockProductTelemetry } from "@t3tools/shared/forkPrivacy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { isCiEnvironment, isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
 import type { ClientOs } from "@t3tools/contracts";
@@ -159,6 +160,8 @@ export const make = Effect.gen(function* () {
     ManagedPolicy.deniedBy(yield* ManagedPolicy.ManagedPolicy, "telemetry") === undefined;
   // A cached PATH does not establish consent from the current login shell.
   const telemetryEnabled = Effect.suspend(() => {
+    // Fork: ingest.t3.codes is never contacted, whatever the environment says.
+    if (blockProductTelemetry) return Effect.succeed(false);
     if (!enabledAtStartup || !policyAllows || isDoNotTrackSet(hostEnvironment))
       return Effect.succeed(false);
     if (!awaitingShellConsent) return Effect.succeed(true);
@@ -237,6 +240,7 @@ export const make = Effect.gen(function* () {
   const sendBatch = Effect.fn("AnalyticsService.sendBatch")(function* (
     events: ReadonlyArray<BufferedAnalyticsEvent>,
   ) {
+    if (blockProductTelemetry) return;
     if (!(yield* telemetryEnabled) || !distinctId) return;
 
     const payload = {
